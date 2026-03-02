@@ -12,7 +12,31 @@
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body class="calibration-mode">
+    <!-- SVG Clip Paths for Hero Image -->
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <clipPath id="heroClip" clipPathUnits="objectBoundingBox">
+          <path d="M 0.26 0
+                   C 0.17 0.08, 0.08 0.25, 0.08 0.5
+                   C 0.08 0.75, 0.17 0.92, 0.26 1
+                   L 1 1 L 1 0 Z"/>
+        </clipPath>
+        <clipPath id="heroClipOuter" clipPathUnits="objectBoundingBox">
+          <path d="M 0.23 0
+                   C 0.12 0.1, 0.04 0.28, 0.04 0.5
+                   C 0.04 0.72, 0.12 0.9, 0.23 1
+                   L 1 1 L 1 0 Z"/>
+        </clipPath>
+        <clipPath id="heroClipInner" clipPathUnits="objectBoundingBox">
+          <path d="M 0.245 0
+                   C 0.14 0.09, 0.06 0.26, 0.06 0.5
+                   C 0.06 0.74, 0.14 0.91, 0.245 1
+                   L 1 1 L 1 0 Z"/>
+        </clipPath>
+      </defs>
+    </svg>
+
     <main class="hero-page">
       <header class="topbar">
         <div class="logo-wrap">
@@ -30,11 +54,38 @@
         <a href="#" class="btn btn-primary">Apply Now</a>
       </header>
 
+      <div class="reference-overlay" aria-hidden="true"></div>
+
+      <div class="calibration-tools" role="region" aria-label="Curve calibration tools">
+        <button type="button" data-action="toggle-reference">Reference</button>
+        <button type="button" data-action="toggle-curve-only">Curve Only</button>
+        <label for="overlayOpacity">Overlay</label>
+        <input id="overlayOpacity" type="range" min="0" max="100" value="35" />
+      </div>
+
+      <svg class="page-ribbons" viewBox="0 0 1536 1024" preserveAspectRatio="none" aria-hidden="true">
+        <path class="ribbon-top-white" d="M1536 68 C1452 74 1370 103 1270 151 C1141 212 1022 302 902 412 C856 456 814 496 772 538" />
+        <path class="ribbon-top-gold" d="M1536 80 C1452 86 1369 118 1268 168 C1137 231 1017 322 898 430 C850 476 808 514 764 556" />
+
+        <path class="ribbon-main-band" d="M1536 206 C1290 166 1075 228 910 360 C748 496 556 582 286 640 C181 662 86 680 -22 692" />
+        <path class="ribbon-main-top-white" d="M1536 176 C1294 139 1078 206 902 345 C742 479 552 566 277 621 C171 643 77 660 -30 673" />
+        <path class="ribbon-main-top-gold" d="M1536 184 C1294 147 1078 214 902 345 C742 479 552 566 277 621 C171 643 77 660 -30 673" />
+        <path class="ribbon-main-bottom-white" d="M1536 276 C1288 242 1073 298 916 418 C763 544 581 621 317 680 C209 704 108 722 -10 741" />
+        <path class="ribbon-main-bottom-gold" d="M1536 284 C1288 250 1073 306 916 418 C763 544 581 621 317 680 C209 704 108 722 -10 741" />
+
+        <path class="ribbon-mid-dark" d="M-50 860 C245 810 530 822 828 792 C1112 762 1335 780 1610 744" />
+        <path class="ribbon-mid-top-white" d="M-50 796 C248 746 534 759 827 728 C1115 696 1338 716 1610 681" />
+        <path class="ribbon-mid-top-gold" d="M-50 805 C248 755 534 768 827 737 C1115 705 1338 725 1610 690" />
+        <path class="ribbon-mid-bottom-white" d="M-50 926 C243 876 527 888 826 856 C1110 826 1332 844 1610 808" />
+        <path class="ribbon-mid-bottom-gold" d="M-50 935 C243 885 527 897 826 865 C1110 835 1332 853 1610 817" />
+
+        <path class="ribbon-bottom-white" d="M-60 970 C250 788 535 846 835 881 C1110 914 1320 872 1600 802" />
+        <path class="ribbon-bottom-gold" d="M-60 982 C250 802 535 860 835 895 C1110 928 1320 886 1600 816" />
+      </svg>
+
       <section class="hero" aria-label="Master Digital Skills">
         <div class="hero-pattern"></div>
-        <div class="hero-wave hero-wave-top"></div>
-        <div class="hero-wave hero-wave-mid"></div>
-        <div class="hero-wave hero-wave-bottom"></div>
+        <div class="hero-atmosphere"></div>
 
         <div class="hero-content">
           <div class="hero-copy">
@@ -54,7 +105,8 @@
 
           <div class="hero-media" aria-hidden="true">
             <div class="media-glow"></div>
-            <img src="assets/hero_photo_clean.png" alt="" />
+            <div class="media-cross"></div>
+            <img src="assets/hero_right_generated.png" alt="" />
           </div>
         </div>
 
@@ -120,5 +172,77 @@
         </div>
       </section>
     </main>
+
+    <script>
+      (function () {
+        const body = document.body;
+        const referenceBtn = document.querySelector('[data-action="toggle-reference"]');
+        const curveBtn = document.querySelector('[data-action="toggle-curve-only"]');
+        const overlayInput = document.getElementById("overlayOpacity");
+        const stateKey = "hero_curve_calibration_state_v2";
+        const defaultState = {
+          referenceVisible: false,
+          curveOnly: false,
+          overlayOpacity: 35
+        };
+        let state = { ...defaultState };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem(stateKey) || "{}");
+          state = { ...defaultState, ...saved };
+        } catch (error) {
+          state = { ...defaultState };
+        }
+
+        function sync() {
+          body.classList.toggle("reference-visible", state.referenceVisible);
+          body.classList.toggle("curve-only", state.curveOnly);
+          document.documentElement.style.setProperty("--reference-opacity", String(state.overlayOpacity / 100));
+          if (overlayInput) {
+            overlayInput.value = String(state.overlayOpacity);
+          }
+          if (referenceBtn) {
+            referenceBtn.classList.toggle("is-active", state.referenceVisible);
+          }
+          if (curveBtn) {
+            curveBtn.classList.toggle("is-active", state.curveOnly);
+          }
+          localStorage.setItem(stateKey, JSON.stringify(state));
+        }
+
+        referenceBtn?.addEventListener("click", function () {
+          state.referenceVisible = !state.referenceVisible;
+          sync();
+        });
+
+        curveBtn?.addEventListener("click", function () {
+          state.curveOnly = !state.curveOnly;
+          sync();
+        });
+
+        overlayInput?.addEventListener("input", function (event) {
+          state.overlayOpacity = Number(event.target.value);
+          sync();
+        });
+
+        window.addEventListener("keydown", function (event) {
+          if (event.key === "r" || event.key === "R") {
+            state.referenceVisible = !state.referenceVisible;
+            sync();
+          }
+          if (event.key === "c" || event.key === "C") {
+            state.curveOnly = !state.curveOnly;
+            sync();
+          }
+          if (event.key === "[" || event.key === "]") {
+            const delta = event.key === "[" ? -5 : 5;
+            state.overlayOpacity = Math.max(0, Math.min(100, state.overlayOpacity + delta));
+            sync();
+          }
+        });
+
+        sync();
+      })();
+    </script>
   </body>
 </html>
